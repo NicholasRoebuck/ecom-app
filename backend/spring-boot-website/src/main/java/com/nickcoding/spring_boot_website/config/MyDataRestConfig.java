@@ -52,6 +52,7 @@ public class MyDataRestConfig implements RepositoryRestConfigurer {
     private static void disableHttpMethods(Class<?> theClass, RepositoryRestConfiguration config, HttpMethod[] unsupportedHttpMethods) {
         config.getExposureConfiguration()
                 .forDomainType(theClass)
+                .withAssociationExposure((metadata, methods) -> methods.disable(unsupportedHttpMethods))
                 .withItemExposure(((metdata, httpMethods) -> httpMethods.disable(unsupportedHttpMethods)))
                 .withCollectionExposure((metdata, httpMethods) -> httpMethods.disable(unsupportedHttpMethods));
     }

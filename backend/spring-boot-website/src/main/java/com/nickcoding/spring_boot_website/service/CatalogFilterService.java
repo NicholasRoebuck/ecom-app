@@ -55,6 +55,7 @@ public class CatalogFilterService {
     private Predicate scope(Root<Product> root,CriteriaBuilder cb,List<Long> ids,String name){
         List<Predicate> predicates=new ArrayList<>();
         if(ids!=null)predicates.add(root.get("category").get("id").in(ids));
+        predicates.add(cb.not(root.get("category").get("id").in(catalog.getCategoryTreeIds(HearingDepartment.ID))));
         if(name!=null){String escaped=name.replace("\\","\\\\").replace("%","\\%").replace("_","\\_");predicates.add(cb.like(root.get("name"),"%"+escaped+"%",'\\'));}
         return cb.and(predicates.toArray(Predicate[]::new));
     }

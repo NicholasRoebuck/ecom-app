@@ -6,6 +6,13 @@ import java.util.List;
 public class ProductSummaryDTO {
 
     private Long id;
+    private Long departmentId;
+    private Long categoryId;
+    public Long getCategoryId() { return categoryId; }
+    public void setCategoryId(Long categoryId) { this.categoryId=categoryId; }
+    public Long getDepartmentId() { return departmentId; }
+    public void setDepartmentId(Long departmentId) { this.departmentId = departmentId; }
+    public boolean isPurchasable() { return !java.util.Objects.equals(1L, departmentId); }
     private String name;
     private String description;
     private Date dateCreated;

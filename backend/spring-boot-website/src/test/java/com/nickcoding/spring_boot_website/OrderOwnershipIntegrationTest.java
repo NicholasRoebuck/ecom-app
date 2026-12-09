@@ -61,6 +61,7 @@ class OrderOwnershipIntegrationTest {
         when(jwtDecoder.decode("invalid-token")).thenThrow(new BadJwtException("Invalid access token"));
         when(jwtDecoder.decode("expired-token")).thenThrow(new BadJwtException("Expired access token"));
 
+        ProductCategory hearing = new ProductCategory(); hearing.setCategoryName("Hearing"); em.persist(hearing);
         ProductCategory category = new ProductCategory(); category.setCategoryName("Test"); em.persist(category);
         Product product = new Product(); product.setName("Test glasses"); product.setCategory(category); em.persist(product);
         variant = new ProductVariant(); variant.setProduct(product); variant.setSku("TEST-SKU");

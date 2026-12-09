@@ -9,7 +9,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 @Component({
   selector: 'app-product-category-menu',
   templateUrl: './product-category-menu.component.html',
-  styleUrl: './product-category-menu.component.css'
+  styleUrls: ['./product-category-menu.component.css', './category-mobile.css']
 })
 export class ProductCategoryMenuComponent implements OnInit {
   departments: ProductCategoryNav[] = [];

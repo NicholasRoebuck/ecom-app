@@ -30,12 +30,12 @@ class ProductQueryServiceTest {
 
     @Test
     void getsAllProductsUsingRequestedPage() {
-        when(productRepository.findAll(PageRequest.of(0, 10)))
+        when(productRepository.findByCategoryIdNotIn(List.of(1L), PageRequest.of(0, 10)))
                 .thenReturn(new PageImpl<>(List.of(), PageRequest.of(0, 10), 0));
 
         productQueryService.getAll(0, 10);
 
-        verify(productRepository).findAll(PageRequest.of(0, 10));
+        verify(productRepository).findByCategoryIdNotIn(List.of(1L), PageRequest.of(0, 10));
     }
 
     @Test

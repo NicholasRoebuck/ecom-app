@@ -84,4 +84,17 @@ class CheckoutPricingServiceTest {
         assertEquals(new BigDecimal("246.90"), quote.totalPrice());
         verify(variants, never()).save(any());
     }
+
+    @Test void hearingEntriesCannotBePricedEvenIfTheirVariantsRemainActive() {
+        var hearing = new com.nickcoding.spring_boot_website.entity.ProductCategory(); hearing.setId(1L); hearing.setCategoryName("Renamed department");
+        var child = new com.nickcoding.spring_boot_website.entity.ProductCategory(); child.setId(3L); child.setParent(hearing);
+        var item=variant(); item.getProduct().setCategory(child);
+        when(variants.findAllById(any())).thenReturn(List.of(item));
+        var quote=service.quote(List.of(new CheckoutRequest.Line(42L,1)));
+        assertFalse(quote.available()); assertNull(quote.items().getFirst().unitPrice());
+        assertEquals(BigDecimal.ZERO,quote.totalPrice());
+        assertThrows(ResponseStatusException.class,()->service.price(List.of(new CheckoutRequest.Line(42L,1))));
+        var vision = new com.nickcoding.spring_boot_website.entity.ProductCategory(); vision.setId(2L);item.getProduct().setCategory(vision);
+        assertTrue(service.quote(List.of(new CheckoutRequest.Line(42L,1))).available());
+    }
 }

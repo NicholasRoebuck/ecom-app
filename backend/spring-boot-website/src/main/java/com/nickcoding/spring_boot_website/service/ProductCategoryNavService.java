@@ -30,11 +30,12 @@ public class ProductCategoryNavService {
 
     private List<ProductCategoryNavDTO> toNavDTOs(List<ProductCategory> categories) {
         return categories.stream()
-                .map(cat -> new ProductCategoryNavDTO(
+                .map(cat -> { var dto = new ProductCategoryNavDTO(
                         cat.getId(),
                         cat.getCategoryName(),
                         repository.countByParent_Id(cat.getId()) > 0
-                ))
+                ); dto.setDepartmentId(HearingDepartment.rootId(cat));
+                    dto.setParentId(cat.getParent() == null ? null : cat.getParent().getId()); return dto; })
                 .toList();
     }
 }

@@ -1,0 +1,13 @@
+# Local credentials, certificates and generated review files
+**/*.key
+**/*.p12
+**/*.pfx
+**/*.jks
+**/.env
+**/.env.*
+!**/.env.example
+**/src/main/resources/application.properties
+**/src/main/resources/application-local*
+.codex-design-backups/
+**/*.log
+**/node_modules/

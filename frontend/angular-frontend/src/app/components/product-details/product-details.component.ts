@@ -1,7 +1,8 @@
 import { Component, DestroyRef, inject, OnInit } from '@angular/core';
-import { ActivatedRoute } from '@angular/router';
+import { Router, ActivatedRoute } from '@angular/router';
 import { catchError, of, switchMap } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { DepartmentContextService } from '../../services/department-context.service';
 import { Product } from '../../common/product';
 import { ProductVariant } from '../../common/product-variant';
 import { variantLabel } from '../../common/product-variant-utils';
@@ -23,6 +24,8 @@ export class ProductDetailsComponent implements OnInit {
   loading = true;
   error = '';
   private readonly destroyRef = inject(DestroyRef);
+  private readonly router = inject(Router);
+  private readonly departmentContext = inject(DepartmentContextService);
 
   constructor(private productService: ProductService, private route: ActivatedRoute, private cartService: CartService) {}
 
@@ -49,6 +52,12 @@ export class ProductDetailsComponent implements OnInit {
   }
 
   configureProduct(product: Product): void {
+    this.departmentContext.setDepartment(product.departmentId);
+    if (product.purchasable === false) {
+      this.product = undefined;
+      void this.router.navigate(['/category', product.categoryId || 1], {replaceUrl: true, queryParams: {includeDescendants: true}});
+      return;
+    }
     this.product = product;
     this.options = [];
     this.selectedVariant = product.variants.find(variant => variant.active && variant.unitsInStock > 0) ||
@@ -110,7 +119,7 @@ export class ProductDetailsComponent implements OnInit {
   }
 
   get canAddToCart(): boolean {
-    return !!this.selectedVariant?.active && this.selectedVariant.unitsInStock > 0;
+    return !!this.product && this.product.purchasable !== false && !!this.selectedVariant?.active && this.selectedVariant.unitsInStock > 0;
   }
 
   get availabilityText(): string {

@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { CommonModule } from '@angular/common';
 import { RouterTestingModule } from '@angular/router/testing';
-import { ActivatedRoute, convertToParamMap } from '@angular/router';
+import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
 import { BehaviorSubject, of, throwError } from 'rxjs';
 import { ProductDetailsComponent } from './product-details.component';
 import { ProductService } from '../../services/product.service';
@@ -38,6 +38,13 @@ describe('ProductDetailsComponent variant selection', () => {
     fixture.detectChanges();
   });
 
+  it('redirects Hearing detail links to their informational category', () => {
+    const navigation=spyOn(TestBed.inject(Router),'navigate').and.returnValue(Promise.resolve(true));
+    api.getProduct.and.returnValue(of({...product,departmentId:1,purchasable:false,categoryId:3}));
+    params.next(convertToParamMap({id:'2'}));fixture.detectChanges();
+    expect(navigation).toHaveBeenCalledWith(['/category',3],{replaceUrl:true,queryParams:{includeDescendants:true}});
+    expect(component.canAddToCart).toBeFalse();expect(fixture.nativeElement.querySelector('.product-detail-add')).toBeNull();
+  });
   it('selects the first available combination and enables adding it immediately', () => {
     expect(component.options.map(option => option.name)).toEqual(['Color', 'Size']);
     expect(component.selectedVariant.id).toBe(1);

@@ -225,3 +225,4 @@
         transform: none;
     }
 }
+@media(max-width:700px){.main-content{padding-top:1.5rem}.intro{padding:0 1rem 1.5rem}.split{gap:1rem}.panel{min-height:240px}.panel--vision{min-height:0;padding-bottom:1rem}.panel--vision .vision-brand-image{width:110px}.panel-copy{padding:1.25rem}}

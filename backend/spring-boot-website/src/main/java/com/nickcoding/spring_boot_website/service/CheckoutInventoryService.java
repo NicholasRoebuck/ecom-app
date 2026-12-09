@@ -24,6 +24,12 @@ public class CheckoutInventoryService {
         this.products = products; this.variants = variants; this.em = em;
     }
 
+    public void requirePurchasable(Order order) {
+        for (var variant : variants.findAllById(quantities(order).keySet()))
+            if (HearingDepartment.informational(variant.getProduct().getCategory()))
+                throw conflict("Hearing information is not available for online purchase.");
+    }
+
     public void reserve(Order order) {
         if (!"NONE".equals(order.getInventoryStatus())) return;
         var quantities = quantities(order);

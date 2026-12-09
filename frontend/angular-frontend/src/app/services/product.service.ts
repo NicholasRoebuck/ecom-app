@@ -1,3 +1,4 @@
+import { withHearingPreviewImage } from '../common/hearing-catalog-preview';
 import { withVisionPreviewImage } from '../common/vision-catalog-preview';
 import { CatalogFilters, CatalogFilterOptions, appendCatalogFilters } from '../common/catalog-filters';
 import { HttpClient } from '@angular/common/http';
@@ -7,6 +8,8 @@ import { Product } from '../common/product';
 import { ProductCategory } from '../common/product-category';
 import { environment } from '../../environments/environment';
 import { ProductCategoryNav } from '../common/product-category-nav';
+
+const withCatalogPreviewImage = (product: Product): Product => withHearingPreviewImage(withVisionPreviewImage(product));
 
 @Injectable({
   providedIn: 'root'
@@ -33,7 +36,7 @@ export class ProductService {
 
     const productUrl = `${this.baseUrl}/${productId}`
 
-    return this.httpClient.get<Product>(productUrl).pipe(map(withVisionPreviewImage));
+    return this.httpClient.get<Product>(productUrl).pipe(map(withCatalogPreviewImage));
   }
 
   getProductListPaginate(
@@ -53,7 +56,7 @@ export class ProductService {
     const searchUrl = catalogUrl + '&sort=' + encodeURIComponent(sort);
 
     return this.httpClient.get<GetResponseProducts>(appendCatalogFilters(searchUrl, filters)).pipe(
-      map(result => ({...result, content: result.content.map(withVisionPreviewImage)})));
+      map(result => ({...result, content: result.content.map(withCatalogPreviewImage)})));
   }
 
   searchProducts(keyword: string): Observable<Product[]> {
@@ -70,7 +73,7 @@ export class ProductService {
     const searchUrl = `${this.baseUrl}/search?name=${encodeURIComponent(keyword)}&page=${page}&size=${pageSize}&sort=${encodeURIComponent(sort)}`;
 
     return this.httpClient.get<GetResponseProducts>(appendCatalogFilters(searchUrl, filters)).pipe(
-      map(result => ({...result, content: result.content.map(withVisionPreviewImage)})));
+      map(result => ({...result, content: result.content.map(withCatalogPreviewImage)})));
   }
 
   getProductList(categoryId: number): Observable<Product[]> {
@@ -83,7 +86,7 @@ export class ProductService {
   }
 
   private getProducts(searchUrl: string): Observable<Product[]> {
-    return this.httpClient.get<GetResponseProducts>(searchUrl).pipe(map(res => res.content.map(withVisionPreviewImage)));
+    return this.httpClient.get<GetResponseProducts>(searchUrl).pipe(map(res => res.content.map(withCatalogPreviewImage)));
   }
 
   getProductCategories(): Observable<ProductCategory[]> {

@@ -46,6 +46,7 @@ class AdminProductIntegrationTest {
     @BeforeEach void setup() {
         when(decoder.decode("owner")).thenReturn(identity("owner-Subject"));
         when(decoder.decode("customer")).thenReturn(identity("customer"));
+        var hearing = new ProductCategory(); hearing.setCategoryName("Hearing"); categories.saveAndFlush(hearing);
         var category = new ProductCategory(); category.setCategoryName("Test accessories");
         categoryId = categories.saveAndFlush(category).getId();
     }
@@ -216,7 +217,7 @@ class AdminProductIntegrationTest {
             .andExpect(status().isOk()).andExpect(jsonPath("$.page.totalElements").value(1))
             .andExpect(jsonPath("$.content[0].categoryId").value(categoryId));
         http.perform(get("/api/admin/products/categories").header("Authorization", "Bearer owner"))
-            .andExpect(status().isOk()).andExpect(jsonPath("$[0].name").value("Test accessories"));
+            .andExpect(status().isOk()).andExpect(jsonPath("$[?(@.id == " + categoryId + ")].name").value(org.hamcrest.Matchers.contains("Test accessories")));
         http.perform(get("/api/admin/products").param("size", "101").header("Authorization", "Bearer owner")).andExpect(status().isBadRequest());
         http.perform(get("/api/admin/products/-1").header("Authorization", "Bearer owner")).andExpect(status().isNotFound());
     }
@@ -471,5 +472,32 @@ class AdminProductIntegrationTest {
         http.perform(delete("/api/admin/categories/" + child).param("originalName", "Original"))
             .andExpect(status().isUnauthorized());
         assertTrue(categories.existsById(child));
+    }
+
+    @Test void anonymousRepositoryAssociationWritesAreBlocked() throws Exception {
+        var parent=new ProductCategory();parent.setCategoryName("Security parent");categories.saveAndFlush(parent);
+        http.perform(put("/api/product-category/"+categoryId+"/parent")
+            .contentType("text/uri-list").content("https://localhost:8443/api/product-category/"+parent.getId()))
+            .andExpect(status().is4xxClientError());
+        em.clear();assertNull(categories.findById(categoryId).orElseThrow().getParent());
+    }
+
+    @Test void privateAndUnknownApiRoutesFailClosed() throws Exception {
+        for(String path:java.util.List.of("/api/orders", "/api/customers", "/api/orderItems", "/api/addresses", "/api/unknown-future-endpoint"))
+            http.perform(get(path)).andExpect(status().is4xxClientError());
+        for(String path:java.util.List.of("/api/product-category", "/api/countries", "/api/states"))
+            http.perform(post(path).contentType("application/json").content("{}"))
+                .andExpect(status().is4xxClientError());
+    }
+    @Test void apiDisallowsForeignOriginsAndUsesBrowserSecurityHeaders() throws Exception {
+        http.perform(get("/api/products").header("Origin","https://untrusted.example"))
+            .andExpect(status().isForbidden());
+        http.perform(get("/api/products"))
+            .andExpect(status().isOk())
+            .andExpect(header().string("Referrer-Policy","no-referrer"))
+            .andExpect(header().string("X-Content-Type-Options","nosniff"))
+            .andExpect(header().string("X-Frame-Options","DENY"))
+            .andExpect(header().exists("Content-Security-Policy"))
+            .andExpect(header().doesNotExist("Set-Cookie"));
     }
 }

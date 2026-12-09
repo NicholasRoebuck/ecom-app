@@ -6,3 +6,5 @@
   :host { width:100%; }
   .form-header .search-input,.form-header .pill-button { min-height:44px; height:auto; }
 }
+
+@media(max-width:1023px){.form-header{gap:.5rem}.form-header .search-input{font-size:16px;margin-right:0;border-radius:6px!important}.form-header .pill-button{width:auto;min-width:76px;padding-inline:.75rem}}

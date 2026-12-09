@@ -1,3 +1,4 @@
+import { DepartmentContextService } from '../../services/department-context.service';
 import { CatalogFilters, CatalogOption, readCatalogFilters, matchesCatalogFilters } from '../../common/catalog-filters';
 import { Component, DestroyRef, inject, OnInit } from '@angular/core';
 import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
@@ -12,7 +13,7 @@ import { CartService } from '../../services/cart.service';
 
 @Component({
   selector: 'app-product-list', templateUrl: './product-list-grid.component.html',
-  styleUrls: ['./product-list.component.css', './product-catalog.css', './product-filters.css']
+  styleUrls: ['./product-list.component.css', './product-catalog.css', './product-filters.css', './hearing-list.css']
 })
 export class ProductListComponent implements OnInit {
   products: Product[] = [];
@@ -41,14 +42,23 @@ export class ProductListComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
 
   constructor(private productService: ProductService, private route: ActivatedRoute,
-              private cartService: CartService, private router: Router) {}
+              private cartService: CartService, private router: Router, private departmentContext: DepartmentContextService) {}
 
   ngOnInit(): void {
     this.productService.getProductCategories().pipe(catchError(() => of([])),
-      takeUntilDestroyed(this.destroyRef)).subscribe(categories => this.categories = categories);
-    combineLatest([this.route.paramMap, this.route.queryParamMap]).pipe(
-      takeUntilDestroyed(this.destroyRef)).subscribe(() => this.listProduct());
+      takeUntilDestroyed(this.destroyRef)).subscribe(categories => {
+        this.categories = categories;
+        combineLatest([this.route.paramMap, this.route.queryParamMap]).pipe(
+          takeUntilDestroyed(this.destroyRef)).subscribe(() => this.listProduct());
+      });
   }
+  get informationOnly(): boolean {
+    if (this.currentCategoryId === 1) return true;
+    const department = this.categories.find(category => category.id === this.currentCategoryId)?.departmentId;
+    if (department != null) return department === 1;
+    return this.currentCategoryId !== null && this.products.length > 0 && this.products.every(product => product.purchasable === false);
+  }
+  get hearingName(): string { return this.categories.find(category => category.id === 1)?.categoryName || 'Hearing'; }
   get categoryName(): string {
     return this.categories.find(category => category.id === this.currentCategoryId)?.categoryName || 'Collection';
   }
@@ -56,6 +66,7 @@ export class ProductListComponent implements OnInit {
     return this.searchMode ? 'Search results' : this.currentCategoryId == null ? 'Explore the collection' : this.categoryName;
   }
   get collectionDescription(): string {
+    if (this.informationOnly) return 'Information about ' + this.categoryName.toLowerCase() + '.';
     return this.searchMode ? 'Results for "' + this.keyword + '".' :
       this.currentCategoryId == null ? 'Browse the collection and compare the available styles and options.' :
       'Explore ' + this.categoryName.toLowerCase() + ' and find the options that suit you.';
@@ -73,11 +84,13 @@ export class ProductListComponent implements OnInit {
     const requestedSort = query.get('sort') || 'catalog';
     this.sortOrder = ['catalog', 'name', 'name-desc', 'newest'].includes(requestedSort) ? requestedSort : 'catalog';
     this.request?.unsubscribe(); this.loading = true; this.error = ''; this.products = [];
+    this.departmentContext.setDepartment(this.informationOnly ? 1 : this.categories.find(category => category.id === this.currentCategoryId)?.departmentId);
     this.minPriceInput = query.get('minPrice') || '';
     this.maxPriceInput = query.get('maxPrice') || '';
     this.filterValidationError = '';
-    this.loadFilterOptions();
-    try { this.filters = readCatalogFilters(query); }
+    if (!this.informationOnly) this.loadFilterOptions();
+    else { this.filterRequest?.unsubscribe(); this.filterOptions = []; this.filterOptionsLoading = false; }
+    try { this.filters = this.informationOnly ? {options: {}} : readCatalogFilters(query); }
     catch (error: any) {
       this.filterValidationError = error.message;
       this.error = 'Check the filter values and try again.';
@@ -96,6 +109,7 @@ export class ProductListComponent implements OnInit {
       next: data => {
         this.products = data.content; this.pageNumber = data.page.number + 1;
         this.pageSize = data.page.size; this.totalElements = data.page.totalElements; this.loading = false;
+        this.departmentContext.setDepartment(this.informationOnly ? 1 : data.content[0]?.departmentId ?? this.categories.find(category => category.id === this.currentCategoryId)?.departmentId);
       },
       error: () => {
         this.loading = false; this.totalElements = 0;
@@ -155,7 +169,7 @@ export class ProductListComponent implements OnInit {
     this.pageSize = size; this.pageNumber = 1; this.listProduct();
   }
   addToCart(product: Product): void {
-    if (product.variants.length !== 1) return;
+    if (this.informationOnly || product.purchasable === false || product.variants.length !== 1) return;
     const variant = this.displayVariant(product);
     if (!variant?.active || variant.unitsInStock <= 0) return;
     this.cartService.addToCart(new CartItem(product));

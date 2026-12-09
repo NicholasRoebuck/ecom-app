@@ -1,8 +1,8 @@
-<main class="product-list-page">
+<main class="product-list-page" [class.information-page]="informationOnly">
   <header class="collection-header">
     <nav class="collection-breadcrumbs" aria-label="Breadcrumb">
       <a routerLink="/home">Home</a><span aria-hidden="true">/</span>
-      <a *ngIf="currentCategoryId !== null || searchMode; else shopLabel" routerLink="/products">Shop</a>
+      <a *ngIf="currentCategoryId !== null || searchMode; else shopLabel" [routerLink]="informationOnly ? ['/category', 1] : ['/products']">{{ informationOnly ? hearingName : 'Shop' }}</a>
       <ng-template #shopLabel><span aria-current="page">Shop</span></ng-template>
       <ng-container *ngIf="currentCategoryId !== null || searchMode"><span aria-hidden="true">/</span><span aria-current="page">{{ searchMode ? 'Search' : categoryName }}</span></ng-container>
     </nav>
@@ -11,7 +11,7 @@
   </header>
 
   <div class="catalog-layout">
-    <aside class="catalog-filters" [class.is-open]="filtersOpen" aria-label="Product filters">
+    <aside *ngIf="!informationOnly" class="catalog-filters" [class.is-open]="filtersOpen" aria-label="Product filters">
       <button type="button" class="filters-toggle" [attr.aria-expanded]="filtersOpen" aria-controls="catalog-filter-controls" (click)="filtersOpen = !filtersOpen">Filters{{ hasFilters ? ' (' + activeFilterCount + ')' : '' }} <span aria-hidden="true">&#9662;</span></button>
       <div class="filter-body" id="catalog-filter-controls">
         <h2>Filter products</h2>
@@ -40,8 +40,8 @@
       </div>
     </aside>
   <section class="catalog-results" aria-label="Product collection">
-    <div *ngIf="hasFilters" class="active-filter-summary">{{ activeFilterCount }} {{ activeFilterCount === 1 ? 'filter' : 'filters' }} applied <button type="button" (click)="clearFilters()">Clear all</button></div>
-    <div class="catalog-toolbar">
+    <div *ngIf="!informationOnly && hasFilters" class="active-filter-summary">{{ activeFilterCount }} {{ activeFilterCount === 1 ? 'filter' : 'filters' }} applied <button type="button" (click)="clearFilters()">Clear all</button></div>
+    <div *ngIf="!informationOnly" class="catalog-toolbar">
       <p class="catalog-count" role="status">{{ loading ? 'Loading products...' : totalElements ? firstResult + '-' + lastResult + ' of ' + totalElements + ' products' : '0 products' }}</p>
       <div class="catalog-controls">
         <label *ngIf="!searchMode && categories.length" class="catalog-control" for="catalog-category">
@@ -66,7 +66,20 @@
     </div>
 
     <div *ngIf="error" class="catalog-message" role="alert"><p>{{ error }}</p><button type="button" class="product-add-button" (click)="listProduct()">Try again</button></div>
-    <div *ngIf="!loading && !error" class="product-grid">
+    <section *ngIf="informationOnly && !loading && !error" class="hearing-list" aria-label="Hearing information">
+      <article *ngFor="let product of products" class="hearing-row" [id]="'hearing-item-' + product.id">
+        <div class="hearing-media">
+          <h2 class="hearing-title">{{ product.name }}</h2>
+          <div class="hearing-image-frame">
+          <img *ngIf="displayVariant(product)?.imageUrl; else hearingImageMissing" [src]="displayVariant(product)?.imageUrl" [alt]="product.name" loading="lazy">
+          <ng-template #hearingImageMissing><span>Image coming soon</span></ng-template>
+        </div>
+        </div>
+        <div class="hearing-copy"><p *ngIf="shortDescription(product)">{{ shortDescription(product) }}</p></div>
+      </article>
+      <p *ngIf="!products.length" class="hearing-empty">Information for this section will be added soon.</p>
+    </section>
+    <div *ngIf="!informationOnly && !loading && !error" class="product-grid">
       <article *ngFor="let product of products" class="product-card">
         <a [routerLink]="['/products', product.id]" class="product-image-link">
           <img *ngIf="displayVariant(product)?.imageUrl; else missingImage" [src]="displayVariant(product)?.imageUrl" [alt]="product.name" class="product-image" loading="lazy">
@@ -83,7 +96,7 @@
       </article>
       <div *ngIf="!products.length" class="catalog-message"><h2>{{ hasFilters ? 'No products match these filters' : 'No products found' }}</h2><p>{{ hasFilters ? 'Adjust your filters or clear them to see more products.' : 'Try another category or search term.' }}</p><button *ngIf="hasFilters" type="button" class="product-add-button" (click)="clearFilters()">Clear filters</button><a *ngIf="!hasFilters" routerLink="/products">Browse all products</a></div>
     </div>
-    <nav *ngIf="!loading && !error && totalElements > pageSize" class="product-list-pagination" aria-label="Product pages">
+    <nav *ngIf="!loading && !error && totalElements > pageSize" class="product-list-pagination" [attr.aria-label]="informationOnly ? 'Information pages' : 'Product pages'">
       <ngb-pagination [(page)]="pageNumber" [pageSize]="pageSize" [maxSize]="3" [boundaryLinks]="true"
         [collectionSize]="totalElements" (pageChange)="listProduct()"></ngb-pagination>
     </nav>
