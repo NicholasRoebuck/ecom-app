@@ -46,6 +46,7 @@ class CheckoutInventoryIntegrationTest {
     @BeforeEach void setup() {
         tx = new TransactionTemplate(manager);
         tx.executeWithoutResult(status -> {
+            ProductCategory hearing = new ProductCategory(); hearing.setCategoryName("Hearing"); em.persist(hearing);
             ProductCategory category = new ProductCategory(); category.setCategoryName("Inventory"); em.persist(category);
             Product product = new Product(); product.setName("Last unit"); product.setCategory(category); em.persist(product);
             ProductVariant variant = new ProductVariant(); variant.setProduct(product); variant.setSku(UUID.randomUUID().toString());

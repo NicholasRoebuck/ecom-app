@@ -1,0 +1,22 @@
+.mobile-menu-toggle{display:none}
+@media(max-width:1023px){
+.site-navbar-content{gap:.5rem}.mobile-menu-toggle{display:inline-flex;order:1;align-items:center;justify-content:center;gap:.4rem;min-height:44px;padding:.5rem .65rem;border:1px solid #ddd;border-radius:6px;background:#fff;color:#111;font:inherit;font-size:.9rem}.mobile-menu-toggle:focus-visible{outline:2px solid #111;outline-offset:3px}
+.nav-search-categories{gap:0}.nav-search-categories app-search{flex:1 1 100%;max-width:none}.nav-search-categories app-product-category-menu{display:none}.mobile-menu-open .nav-search-categories app-product-category-menu{display:block;max-height:55dvh;overflow-y:auto;margin-top:.75rem;border-top:1px solid #ddd;padding-top:.5rem}
+.nav-account-actions{gap:.5rem}.site-navbar-content{padding:.5rem .75rem}.nav-home a{margin:0}.preview-notice{font-size:.7rem;padding:.35rem .75rem}
+}
+
+@media(max-width:359px){.mobile-menu-label{display:none}.mobile-menu-toggle{min-width:44px;padding:.5rem}}
+
+.mobile-search-toggle{display:none}
+@media(max-width:1023px){
+.site-navbar-content{display:grid;grid-template-columns:44px auto 44px minmax(0,1fr);gap:.5rem;padding:.5rem .75rem}
+.nav-home{grid-column:1;grid-row:1}.mobile-menu-toggle{grid-column:2;grid-row:1}.mobile-search-toggle{grid-column:3;grid-row:1;display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border:0;border-radius:6px;background:transparent;color:#111}.mobile-search-toggle:focus-visible{outline:2px solid #111;outline-offset:2px}.mobile-search-toggle[aria-expanded=true]{background:#f3f4f6}
+.nav-account-actions{grid-column:4;grid-row:1;justify-self:end;margin:0;padding:0;gap:.5rem}
+.nav-search-categories{display:none;grid-column:1/-1;grid-row:2;width:100%;margin:0;padding:0}
+.mobile-menu-open .nav-search-categories,.mobile-search-open .nav-search-categories{display:flex}
+.nav-search-categories app-search{display:none}.mobile-search-open .nav-search-categories app-search{display:block}
+.mobile-menu-open .nav-search-categories app-product-category-menu{margin-top:0}
+}
+
+/* Group browsing on the left and utility actions on the right. */
+@media(max-width:1023px){.site-navbar-content{grid-template-columns:44px auto minmax(.75rem,1fr) 44px auto}.mobile-search-toggle{grid-column:4}.nav-account-actions{grid-column:5;gap:.25rem}}

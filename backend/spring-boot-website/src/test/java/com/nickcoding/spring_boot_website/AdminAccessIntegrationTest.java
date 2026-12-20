@@ -20,7 +20,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest(properties = {
     "spring.jpa.properties.hibernate.dialect=org.hibernate.dialect.H2Dialect",
     "spring.jpa.hibernate.ddl-auto=create-drop", "checkout.reconciliation.enabled=false",
-    "app.owner.issuer=https://owner.example.test/", "app.owner.subject=owner-Subject",
+    "spring.security.oauth2.resourceserver.jwt.issuer-uri=https://owner.example.test/", "auth0.audience=store-api",
     "allowed.origins=https://localhost:4200"
 })
 @AutoConfigureMockMvc
@@ -33,7 +33,8 @@ class AdminAccessIntegrationTest {
     Jwt identity(String subject, String issuer) {
         var jwt = Jwt.withTokenValue("test").header("alg", "RS256").issuedAt(Instant.now())
             .expiresAt(Instant.now().plusSeconds(300)).audience(List.of("store-api"))
-            .claim("email", "same@example.test").claim("roles", List.of("owner"));
+            .claim("email", "same@example.test").claim("roles", List.of("Admin"))
+            .claim("permissions", "owner-Subject".equals(subject) ? List.of("manage:store") : List.of());
         if (subject != null) jwt.subject(subject);
         if (issuer != null) jwt.issuer(issuer);
         return jwt.build();
@@ -70,7 +71,7 @@ class AdminAccessIntegrationTest {
             .andExpect(status().isForbidden()).andExpect(jsonPath("$.error").value("forbidden"));
     }
 
-    @Test void issuerSubjectAndCaseMustMatchExactly() throws Exception {
+    @Test void invalidIdentityAndMissingPermissionAreDenied() throws Exception {
         for (String token : List.of("case", "issuer", "missing-sub", "missing-issuer"))
             http.perform(get("/api/admin/access").header("Authorization", "Bearer " + token))
                 .andExpect(status().isForbidden());
@@ -98,4 +99,20 @@ class AdminAccessIntegrationTest {
             .andExpect(status().isOk()).andExpect(header().string("Access-Control-Allow-Origin", "https://localhost:4200"));
         http.perform(get("/api/admin/access").header("Origin", "https://localhost:4200")).andExpect(status().isUnauthorized());
     }
+    @Test void anotherUserWithThePermissionCanAdministerWithoutOwnerConfiguration() throws Exception {
+        var token = Jwt.withTokenValue("second-admin").header("alg","RS256")
+            .issuer("https://owner.example.test/").subject("second-admin")
+            .audience(List.of("store-api")).claim("permissions",List.of("manage:store")).build();
+        when(decoder.decode("second-admin")).thenReturn(token);
+        http.perform(get("/api/admin/access").header("Authorization","Bearer second-admin"))
+            .andExpect(status().isOk());
+        // The old owner's ID and matching email do not retain access when the permission is missing.
+        var revoked = Jwt.withTokenValue("revoked").header("alg","RS256")
+            .issuer("https://owner.example.test/").subject("owner-Subject").audience(List.of("store-api"))
+            .claim("email","same@example.test").build();
+        when(decoder.decode("revoked")).thenReturn(revoked);
+        http.perform(get("/api/admin/access").header("Authorization","Bearer revoked"))
+            .andExpect(status().isForbidden());
+    }
+
 }

@@ -42,7 +42,7 @@ Commit and push the reviewed application changes before connecting the GitHub re
 
 Use the full preview Dockerfile above, not Dockerfile.render-smoke (which only tests backend capacity).
 
-Set OWNER_SUBJECT to the existing owner's exact Auth0 user ID (sub). The existing Auth0 tenant/client and API audience are defaults. Leave this unset to deny all admin access. In Auth0, add the Render HTTPS origin with /login/callback to Allowed Callback URLs, and the origin itself to Allowed Logout URLs and Allowed Web Origins. Set PREVIEW_ORIGIN in Render to that origin too. The API audience http://localhost:8080 is an Auth0 identifier, not a deployed network address; keep it if that is the identifier registered in Auth0.
+Admin access uses the Auth0 manage:store API permission assigned through an Admin role; OWNER_SUBJECT is no longer used. Complete the setup in [OWNER-ACCESS.md](../../backend/spring-boot-website/OWNER-ACCESS.md) before deploying the updated backend. The existing Auth0 tenant/client and API audience are defaults. In Auth0, add the Render HTTPS origin with /login/callback to Allowed Callback URLs, and the origin itself to Allowed Logout URLs and Allowed Web Origins. Set PREVIEW_ORIGIN in Render to that origin too. The API audience http://localhost:8080 is an Auth0 identifier, not a deployed network address; keep it if that is the identifier registered in Auth0.
 
 Optional checkout settings:
 

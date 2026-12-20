@@ -34,6 +34,7 @@ class CatalogFilterIntegrationTest {
     @MockitoBean StripePaymentGateway payments;
     ProductCategory root,child,other;
     @BeforeEach void fixtures(){
+        category("Hearing information",null);
         root=category("Vision",null);child=category("Shooting",root);other=category("Hearing",null);
         Product alpha=product("Alpha",child);
         variant(alpha,"100",0,true,Map.of("Color","Red","Frame","X6"));

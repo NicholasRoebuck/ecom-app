@@ -35,7 +35,7 @@ public class ProductQueryService {
     public PagedResponseDTO<ProductSummaryDTO> getAll(int page, int size) { return getAll(page, size, "catalog"); }
 
     public PagedResponseDTO<ProductSummaryDTO> getAll(int page, int size, String sort) {
-        return toPagedDTO(productRepository.findAll(catalogPage(page, size, sort)));
+        return toPagedDTO(productRepository.findByCategoryIdNotIn(getCategoryTreeIds(HearingDepartment.ID), catalogPage(page, size, sort)));
     }
 
     public PagedResponseDTO<ProductSummaryDTO> getByCategory(Long categoryId, int page, int size) {
@@ -66,7 +66,7 @@ public class ProductQueryService {
     }
 
     public PagedResponseDTO<ProductSummaryDTO> searchByName(String name, int page, int size, String sort) {
-        Page<Product> productPage = productRepository.findByNameContaining(name, catalogPage(page, size, sort));
+        Page<Product> productPage = productRepository.findByNameContainingAndCategoryIdNotIn(name, getCategoryTreeIds(HearingDepartment.ID), catalogPage(page, size, sort));
         return toPagedDTO(productPage);
     }
 
@@ -121,10 +121,10 @@ public class ProductQueryService {
 
     private ProductSummaryDTO toSummaryDTO(Product product) {
         List<ProductVariantSummaryDTO> variantDTOs = product.getVariants().stream()
-                .map(this::toVariantDTO)
+                .map(variant -> toVariantDTO(variant, HearingDepartment.informational(product.getCategory())))
                 .toList();
 
-        return new ProductSummaryDTO(
+        var result = new ProductSummaryDTO(
                 product.getId(),
                 product.getName(),
                 product.getDescription(),
@@ -132,16 +132,19 @@ public class ProductQueryService {
                 product.getLastUpdated(),
                 variantDTOs
         );
+        result.setCategoryId(product.getCategory() == null ? null : product.getCategory().getId());
+        result.setDepartmentId(HearingDepartment.rootId(product.getCategory()));
+        return result;
     }
 
-    private ProductVariantSummaryDTO toVariantDTO(ProductVariant variant) {
+    private ProductVariantSummaryDTO toVariantDTO(ProductVariant variant, boolean informationOnly) {
         return new ProductVariantSummaryDTO(
                 variant.getId(),
                 variant.getSku(),
-                variant.getUnitPrice(),
+                informationOnly ? null : variant.getUnitPrice(),
                 variant.getImageUrl(),
-                variant.isActive(),
-                variant.getUnitsInStock(), variant.getOptions()
+                !informationOnly && variant.isActive(),
+                informationOnly ? 0 : variant.getUnitsInStock(), informationOnly ? java.util.Map.of() : variant.getOptions()
         );
     }
 }

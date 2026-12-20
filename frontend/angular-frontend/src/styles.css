@@ -1107,3 +1107,11 @@ footer {
         transform: none;
     }
 }
+
+/* PremEAR masthead utility icons; scoped to the branded header. */
+.site-navbar app-login-status .login-label{display:none}.site-navbar app-login-status .login-icon{display:block;width:27px;height:27px}.site-navbar app-login-status .login-button,.site-navbar app-login-status .account-toggle{display:flex;align-items:center;justify-content:center;background:transparent!important;box-shadow:none!important;border:0!important;color:white!important;min-width:44px;width:44px;height:44px;padding:8px;border-radius:0}.site-navbar app-login-status .account-toggle svg{width:27px;height:27px}.site-navbar app-cart-status .cart-link{color:white}.site-navbar app-cart-status .cart-count{background:#8acd19;color:#080808}.site-navbar app-login-status .account-links{color:#111;background:#fff;z-index:60}.site-navbar app-login-status button:focus-visible,.site-navbar .cart-link:focus-visible{outline:2px solid #8acd19;outline-offset:2px}
+
+.site-navbar app-cart-status .cart-icon-wrap .cart-icon{color:#fff!important}
+
+/* Compact search stays inside the masthead utility row. */
+.site-navbar .nav-search-categories .form-header{gap:4px}.site-navbar .nav-search-categories .search-input{margin:0;padding:8px;border:0!important;border-radius:0!important;box-shadow:none;min-height:38px;font-size:16px}.site-navbar .nav-search-categories .pill-button{width:60px;min-width:60px;min-height:38px;height:38px;padding:4px;background:#111!important;border-radius:3px;font-size:12px;box-shadow:none!important}

@@ -36,10 +36,10 @@ describe('Owner navigation', () => {
 });
 
 describe('Responsive account controls', () => {
-  async function setup(owner = false) {
+  async function setup(owner = false, state = 'denied') {
     await TestBed.configureTestingModule({declarations:[LoginStatusComponent],imports:[CommonModule,RouterTestingModule],providers:[
       {provide:AuthService,useValue:{isAuthenticated$:new BehaviorSubject(true),user$:new BehaviorSubject({email:'a-very-long-owner-email-address@example.test'})}},
-      {provide:OwnerAccessService,useValue:{isOwner$:new BehaviorSubject(owner)}},
+      {provide:OwnerAccessService,useValue:{isOwner$:new BehaviorSubject(owner),state$:new BehaviorSubject(state),refresh:jasmine.createSpy('refresh')}},
       {provide:CartService,useValue:{clearCart:()=>{}}}
     ]}).compileComponents();
     const fixture=TestBed.createComponent(LoginStatusComponent); fixture.detectChanges(); return fixture;
@@ -60,4 +60,11 @@ describe('Responsive account controls', () => {
     document.body.dispatchEvent(new MouseEvent('click',{bubbles:true})); fixture.detectChanges();
     expect(fixture.componentInstance.accountOpen).toBeFalse(); fixture.destroy();
   });
+  it('shows a retry control instead of treating an outage as lost admin permissions', async () => {
+    const fixture=await setup(false,'unavailable');fixture.nativeElement.querySelector('.account-toggle').click();fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[role="status"]').textContent).toContain('could not be checked');
+    const button=Array.from(fixture.nativeElement.querySelectorAll('button')).find((b:any)=>b.textContent.trim()==='Retry admin access') as HTMLButtonElement;
+    expect(button).toBeTruthy();button.click();expect(TestBed.inject(OwnerAccessService).refresh).toHaveBeenCalled();fixture.destroy();
+  });
+
 });

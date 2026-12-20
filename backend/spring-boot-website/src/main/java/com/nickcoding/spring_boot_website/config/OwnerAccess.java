@@ -7,26 +7,32 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.security.web.access.intercept.RequestAuthorizationContext;
 import org.springframework.stereotype.Component;
+import java.util.Collection;
 import java.util.function.Supplier;
 
+/** Store administration is granted by Auth0 API permissions, never by email or a local user allowlist. */
 @Component
 public class OwnerAccess implements AuthorizationManager<RequestAuthorizationContext> {
+    public static final String STORE_PERMISSION = "manage:store";
     private final String issuer;
-    private final String subject;
+    private final String audience;
 
-    public OwnerAccess(@Value("${app.owner.issuer:}") String issuer,
-                       @Value("${app.owner.subject:}") String subject) {
+    public OwnerAccess(@Value("${spring.security.oauth2.resourceserver.jwt.issuer-uri:}") String issuer,
+                       @Value("${auth0.audience:}") String audience) {
         this.issuer = issuer;
-        this.subject = subject;
+        this.audience = audience;
     }
 
     public boolean isOwner(Authentication authentication) {
-        // An unconfigured owner always denies access. Email, roles, and client-supplied fields are irrelevant.
-        if (issuer == null || issuer.isBlank() || subject == null || subject.isBlank()
-                || !(authentication instanceof JwtAuthenticationToken jwt) || !authentication.isAuthenticated())
-            return false;
+        // The resource server validates signature and expiry before this policy runs.
+        // Check issuer/audience here too so a permission from another API cannot grant access.
+        if (issuer == null || issuer.isBlank() || audience == null || audience.isBlank()
+                || !(authentication instanceof JwtAuthenticationToken jwt) || !authentication.isAuthenticated()) return false;
         var token = jwt.getToken();
-        return token.getIssuer() != null && issuer.equals(token.getIssuer().toString()) && subject.equals(token.getSubject());
+        if (token.getSubject() == null || token.getSubject().isBlank() || token.getIssuer() == null
+                || !issuer.equals(token.getIssuer().toString()) || !token.getAudience().contains(audience)) return false;
+        Object permissions = token.getClaims().get("permissions");
+        return permissions instanceof Collection<?> values && values.contains(STORE_PERMISSION);
     }
 
     @Override

@@ -55,6 +55,11 @@ describe('Lazy checkout and account routes', () => {
     if (legacyToken === null) sessionStorage.removeItem('premearPendingCheckout');
     else sessionStorage.setItem('premearPendingCheckout', legacyToken);
   });
+  it('keeps the Auth0 callback on its dedicated route while the SDK completes login', async () => {
+    const harness = await RouterTestingHarness.create('/login/callback?code=test-code&state=test-state');
+    expect(harness.routeNativeElement.textContent).toContain('Finishing sign-in');
+    expect(auth.loginWithRedirect).not.toHaveBeenCalled();
+  });
   it('defines the three pages as lazy loaders and preserves the account guards', () => {
     for (const name of ['checkout', 'members', 'order-history']) {
       const route = appRoutes.find(route => route.path === name);

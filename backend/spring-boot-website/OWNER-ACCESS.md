@@ -1,49 +1,46 @@
-# Owner access
+# Store administration with Auth0 RBAC
 
-The owner account is identified by the verified Auth0 token's issuer and subject. Email addresses, browser storage, and client-supplied roles do not grant access.
+Admin access requires the exact manage:store permission in an Auth0 API access token. Auth0 is the source of role assignments. Localhost and Render use the same permission policy when configured with the same tenant and API audience.
 
-## Configuration
+## One-time Auth0 setup (before deploying the updated backend)
 
-Set these backend properties in ignored local application.properties, or use the corresponding environment variables in your hosting configuration:
+1. Open Auth0 Dashboard > Applications > APIs. Select the API whose Identifier matches auth0.audience and the frontend auth0Audience. This project's existing identifier is http://localhost:8080; it is an API identifier, not a network address, and should not change merely because hosting changes.
+2. Under Permissions, add manage:store with a description such as Manage store listings and departments.
+3. Under Settings > RBAC Settings, enable Enable RBAC and Add Permissions in the Access Token, then save. Do not rely on a roles claim or scope alone; the backend requires the permissions array.
+4. Open User Management > Roles, create Admin, and add manage:store from the correct API to the role.
+5. Open User Management > Users, select the intended account (for example test@email.com), and assign Admin. Confirm the account's login connection and user ID if more than one account shares the email. Repeat for additional authorized administrators.
+6. Sign out of the storefront and sign back in to obtain a fresh API access token. Existing cached tokens do not gain new permissions automatically.
+7. Restart the local backend to load the new code, or deploy the updated Render build. Check /admin as an assigned admin and as a separate ordinary customer.
 
-- app.owner.issuer / APP_OWNER_ISSUER: the full issuer URL, including https:// and its trailing slash.
-- app.owner.subject / APP_OWNER_SUBJECT: the owner's exact Auth0 User ID.
+Official instructions:
+- [Enable RBAC and include permissions](https://auth0.com/docs/get-started/apis/enable-role-based-access-control-for-apis)
+- [Manage roles](https://auth0.com/docs/manage-users/access-control/configure-core-rbac/roles)
 
-Both must match exactly. Missing or blank configuration denies owner access. The development account supplied for this project is configured locally; its identity is intentionally excluded from tracked examples. Restart the backend after changing these values. Owner identity configuration needs no database migration. Product management has its own SKU index migration; see PRODUCT-MANAGEMENT.md.
+## Backend and frontend configuration
 
-## Behavior
+The backend still requires spring.security.oauth2.resourceserver.jwt.issuer-uri and auth0.audience. The frontend Auth0 domain, client ID, and audience must correspond to that tenant/API. In the Render preview, AUTH0_ISSUER and AUTH0_AUDIENCE configure the backend's existing settings. See application-render-preview.properties and the frontend README for the deployment configuration.
 
-Sign in and visit /admin. The navigation displays an Admin link after the backend verifies owner access. Each entry into /admin performs a fresh check. Signed-out customers are offered sign-in; other accounts are shown an access-denied page. Verification outages offer a retry.
+OWNER_SUBJECT, APP_OWNER_SUBJECT, app.owner.subject, and app.owner.issuer no longer grant access. Remove obsolete settings from your hosting configuration when convenient. No database migration is required. Keep the existing issuer/subject fields on orders: those identify customer ownership and are unrelated to admin roles.
 
-GET /api/admin/access returns {"access":"owner"} with Cache-Control: no-store for the owner. The backend protects /api/admin and every route beneath /api/admin/**, for all HTTP methods. Anonymous requests receive 401; authenticated non-owner accounts receive 403. JWT signature, issuer, audience, and expiry validation continue through the existing resource-server configuration.
+Never grant admin access based on email, local storage, URL parameters, arbitrary request headers, or an unverified browser role. The backend validates JWT signature, expiry, issuer, and audience before checking manage:store. Missing permission denies access, including for the former configured owner ID.
 
-The navigation state is a UI convenience, not authorization. Hiding or bypassing the Angular guard never grants backend access.
+## Daily administration
 
-The administration page supports product and variant management, including prices, stock, availability, options, and image URLs. See PRODUCT-MANAGEMENT.md for its API, database setup, and verification steps.
+Grant or remove Admin through Auth0. Do not edit application configuration for individual administrators. API access tokens contain a snapshot of permissions: assignment/removal affects newly issued tokens, while an existing token may remain usable until it expires. Choose an appropriate API access-token lifetime for the business; do not promise instant revocation of existing JWTs.
 
-## Manual verification
+The storefront shows Admin only after the backend confirms access. If verification fails because the server is unavailable, the account menu offers Retry admin access. Authentication failures offer sign-in again; forbidden users cannot enter administration. Direct /admin visits also check the backend and offer a retry when unavailable.
 
-1. Restart the backend and refresh the frontend.
-2. Sign in with the configured owner account. Open the Admin link and confirm the administration page appears.
-3. Sign out and open /admin directly. Confirm sign-in is required.
-4. Sign in with a regular customer account and open /admin directly. Confirm access is denied.
-5. Verify direct API calls to /api/admin/access return 401 without authentication and 403 for a regular customer's valid access token. Do not share or commit tokens.
-6. Remove either owner setting and restart the backend: even the former owner must be denied. Restore the settings afterward.
+The legacy internal OwnerAccess class and {"access":"owner"} response are retained for compatibility; neither is an Auth0 role name. The required permission is manage:store.
 
-Automated integration tests use a mocked JWT decoder to test route authorization, including wrong issuer, wrong subject, spoofed email/roles, missing configuration, future admin paths, and CORS preflight. They do not replace a real Auth0 browser sign-in check.
+## Verification
 
-## Automated checks
+- Assigned administrators can open /admin and manage listings/categories.
+- A second administrator works without any per-user backend configuration.
+- A customer with the same email, an Admin roles claim alone, or only a scope string cannot administer the store.
+- Missing/incorrect permissions, wrong API audience, and wrong issuer deny access.
+- Anonymous, invalid, and expired tokens cannot access protected endpoints.
+- All methods under /api/admin/** remain protected, including future endpoints.
+- A backend outage is distinguishable from denied access and can be retried.
+- Public catalog and customer order ownership retain their existing behavior.
 
-From backend/spring-boot-website:
-
-    .\mvnw.cmd test
-
-From frontend/angular-frontend:
-
-    $config = Get-Content tsconfig.owner-spec.json | ConvertFrom-Json
-    $testArgs = @("ng", "test", "--watch=false", "--browsers=ChromeHeadless", "--ts-config=tsconfig.owner-spec.json")
-    foreach ($file in $config.include) { if ($file.EndsWith(".spec.ts")) { $testArgs += "--include=$file" } }
-    npx @testArgs
-    npm run build
-
-The focused frontend configuration includes existing checkout, order-history, and product regression tests alongside the owner-access tests.
+Tests use disposable identities and databases. Real Auth0 role assignment and sign-in must also be checked after the dashboard setup; automated tests do not configure your tenant.

@@ -1,48 +1,25 @@
-<div *ngIf="isPreview" class="preview-notice" role="status">Owner preview ? Sample data resets when the server restarts ? Test payments only</div>
+<div *ngIf="isPreview" class="preview-notice" role="status">Owner preview &middot; Sample data resets when the server restarts &middot; Test payments only</div>
 <div class="page-wrapper">
-  <div class="h-11 bg-gray-100 justify-end flex items-center px-4">
-    <a routerLink="/help" fragment="contact" (click)="onHelpLinkClick('contact')" class="no-underline text-black hover:text-gray-600">Contact Us</a>
-  </div>
-
-  <nav class="site-navbar h-16 w-full bg-white text-black"
-       [class.scrolled]="isScrolled">
-      <div class="site-navbar-content flex items-center h-full">
-        <div class="nav-home">
-          <a routerLink="/home" class="text-black hover:text-black px-1.5 ml-5">
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"
-                 fill="currentColor" class="size-8">
-              <path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z" />
-            </svg>
-          </a>
-        </div>
-
-        <div class="nav-search-categories flex items-center gap-12 px-6">
-          <app-search></app-search>
-          <app-product-category-menu #departmentMenu></app-product-category-menu>
-        </div>
-
-        <div class="nav-account-actions flex items-center gap-6 px-4 ml-auto">
-          <app-login-status></app-login-status>
-          <app-cart-status></app-cart-status>
-        </div>
+  <header class="site-navbar" [class.scrolled]="isScrolled" [class.mobile-search-open]="mobileSearchOpen" (keydown.escape)="closeSearch(mobileSearchButton)">
+    <div class="site-navbar-content">
+      <a class="masthead-brand" routerLink="/home" aria-label="PremEAR Hearing and Vision home"><img src="assets/images/logo.png" alt="PremEAR Hearing and Vision" width="1245" height="653"></a>
+      <div class="header-utilities">
+        <div class="nav-search-categories" [hidden]="!mobileSearchOpen"><app-search id="navigation-search"></app-search></div>
+        <button #mobileSearchButton type="button" class="mobile-search-toggle" aria-label="Search products" aria-controls="navigation-search" [attr.aria-expanded]="mobileSearchOpen" (click)="toggleMobileSearch(); departmentMenu.closeDepartment()">
+          <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>
+        </button>
+        <div class="nav-account-actions"><app-login-status></app-login-status><app-cart-status></app-cart-status></div>
       </div>
-  </nav>
 
-
-
-  <div *ngIf="!isHomePage && !isHelpPage && departmentMenu.activeDepartment?.id === storeDepartments.vision"
-       class="pt-4">
-    <div class="flex justify-center bg-black">
-      <img src="/assets/images/white-logo.avif"
-           [alt]="departmentMenu.activeDepartment?.categoryName || 'Vision'"
-           class="block w-[95%] md:w-3/4 max-w-4xl h-auto object-contain">
     </div>
+  </header>
+  <app-product-category-menu id="department-navigation" #departmentMenu (departmentOpened)="mobileSearchOpen = false"></app-product-category-menu>
+  <div *ngIf="!isHomePage && !isHelpPage && departmentContext.departmentId === storeDepartments.vision" class="vision-category-brand">
+    <img src="/assets/images/white-logo.avif" [alt]="departmentMenu.activeDepartment?.categoryName || 'Vision'">
   </div>
-
   <router-outlet></router-outlet>
 </div>
-
-<footer>
+<footer class="brand-footer">
   <ul>
     <li><a routerLink="/help" fragment="about" (click)="onHelpLinkClick('about')">About Us</a></li>
     <li><a routerLink="/help" fragment="contact" (click)="onHelpLinkClick('contact')">Contact Us</a></li>

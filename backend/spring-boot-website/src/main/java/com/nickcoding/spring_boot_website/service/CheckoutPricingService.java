@@ -32,6 +32,12 @@ public class CheckoutPricingService {
                         entry.getValue(), BigDecimal.ZERO, false, "This item is no longer available. Please remove it."));
                 continue;
             }
+            if (HearingDepartment.informational(variant.getProduct().getCategory())) {
+                lines.add(new CartQuote.Line(variant.getId(), variant.getProduct().getId(), variant.getSku(),
+                    variant.displayName(), variant.getImageUrl(), null, entry.getValue(), BigDecimal.ZERO, false,
+                    "Hearing information is not available for online purchase. Please remove this item."));
+                continue;
+            }
             BigDecimal price = variant.getUnitPrice();
             String message = "";
             if (price == null || price.signum() <= 0) price = null;

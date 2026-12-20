@@ -17,6 +17,8 @@ import java.util.List;
 @RepositoryRestResource(exported = false)
 public interface ProductRepository extends JpaRepository<Product, Long>, org.springframework.data.jpa.repository.JpaSpecificationExecutor<Product> {
     long countByCategoryId(Long categoryId);
+    Page<Product> findByCategoryIdNotIn(List<Long> ids, Pageable pageable);
+    Page<Product> findByNameContainingAndCategoryIdNotIn(String name, List<Long> ids, Pageable pageable);
 
     Page<Product> findByNameContainingIgnoreCase(String name, Pageable pageable);
 

@@ -17,6 +17,8 @@ function sendToLoginPage(auth: AuthGuard, injector: Injector){
 }
 
 export const appRoutes: Routes = [
+  {path: 'login/callback', loadComponent: () => import('./components/auth-callback/auth-callback.component').then(module => module.AuthCallbackComponent)},
+  {path: 'calendar', title: 'Calendar | PremEAR', loadComponent: () => import('./components/calendar/calendar.component').then(module => module.CalendarComponent)},
   {path: 'help', loadComponent: () => import('./components/help/help.component').then(module => module.HelpComponent)},
   {path: 'admin-access', loadComponent: () => import('./components/admin/admin-access.component').then(module => module.AdminAccessComponent)},
   {path: 'admin', canDeactivate: [adminChangesGuard], canActivate: [ownerGuard], loadComponent: () => import('./components/admin/admin.component').then(module => module.AdminComponent)},

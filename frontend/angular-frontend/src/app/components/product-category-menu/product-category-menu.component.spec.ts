@@ -16,7 +16,8 @@ describe('ProductCategoryMenuComponent', () => {
       providers: [{provide: ProductService, useValue: api}]}).compileComponents();
     const fixture = TestBed.createComponent(ProductCategoryMenuComponent); fixture.detectChanges();
     expect(api.getCategoryChildren).toHaveBeenCalledWith(2);
-    expect(fixture.nativeElement.querySelector('.department-button').getAttribute('aria-pressed')).toBe('true');
+    fixture.componentInstance.toggleDepartment(fixture.componentInstance.departments[0]); fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.department-button').getAttribute('aria-expanded')).toBe('true');
     expect(fixture.nativeElement.querySelector('.category-link').textContent).toContain('Frames');
   });
 });
@@ -131,6 +132,7 @@ describe('ProductCategoryMenuComponent accessible submenus', () => {
     await TestBed.configureTestingModule({imports: [RouterTestingModule], declarations: [ProductCategoryMenuComponent],
       providers: [{provide: ProductService, useValue: api}]}).compileComponents();
     fixture = TestBed.createComponent(ProductCategoryMenuComponent); fixture.detectChanges();
+    fixture.componentInstance.toggleDepartment(fixture.componentInstance.departments[0]); fixture.detectChanges();
   });
   function toggle(): HTMLButtonElement { return fixture.nativeElement.querySelector('.category-expand'); }
   it('retains the parent category link and adds a labeled disclosure button', () => {
@@ -184,4 +186,56 @@ describe('ProductCategoryMenuComponent accessible submenus', () => {
     api.getCategoryChildren.and.returnValue(of([])); toggle().click(); fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('.nav-dropdown').textContent).toContain('No subcategories');
   });
+});
+
+describe('Unified department navigation',()=>{
+ let fixture:any;let api:any;
+ beforeEach(async()=>{
+  api=jasmine.createSpyObj('ProductService',['getTopLevelCategories','getCategoryChildren']);
+  api.getTopLevelCategories.and.returnValue(of([{id:1,categoryName:'Hearing',hasChildren:true},{id:2,categoryName:'Vision',hasChildren:true}]));
+  api.getCategoryChildren.and.callFake(id=>of([{id:id*10,categoryName:id===1?'Hearing aids':'Frames',hasChildren:false}]));
+  await TestBed.configureTestingModule({imports:[RouterTestingModule],declarations:[ProductCategoryMenuComponent],providers:[{provide:ProductService,useValue:api}]}).compileComponents();
+  fixture=TestBed.createComponent(ProductCategoryMenuComponent);fixture.detectChanges();
+ });
+ it('opens one department at a time without navigating and keeps a view-all link',()=>{
+  const buttons=fixture.nativeElement.querySelectorAll('.department-button');
+  buttons[0].click();fixture.detectChanges();
+  expect(fixture.nativeElement.querySelector('.view-department').getAttribute('href')).toContain('/category/1');
+  expect(fixture.nativeElement.querySelector('.category-link').textContent).toBe('Hearing aids');
+  buttons[1].click();fixture.detectChanges();
+  expect(fixture.nativeElement.querySelectorAll('.department-dropdown').length).toBe(1);
+  expect(fixture.nativeElement.querySelector('.category-link').textContent).toBe('Frames');
+  expect(buttons[0].getAttribute('aria-expanded')).toBe('false');
+  buttons[1].click();fixture.detectChanges();expect(fixture.nativeElement.querySelector('.department-dropdown')).toBeNull();
+ });
+ it('closes the department with Escape and returns keyboard focus',()=>{
+  const button=fixture.nativeElement.querySelector('.department-button');button.click();fixture.detectChanges();
+  button.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));fixture.detectChanges();
+  expect(fixture.nativeElement.querySelector('.department-dropdown')).toBeNull();expect(document.activeElement).toBe(button);
+ });
+ it('closes the entire dropdown on an outside click',()=>{
+  fixture.nativeElement.querySelector('.department-button').click();fixture.detectChanges();document.body.click();fixture.detectChanges();
+  expect(fixture.nativeElement.querySelector('.department-dropdown')).toBeNull();
+ });
+ it('opens on mouse hover, stays open after clicking, and closes on an outside touch',()=>{
+  const entry=fixture.nativeElement.querySelector('.department-entry');
+  entry.dispatchEvent(new PointerEvent('pointerenter',{pointerType:'mouse'}));fixture.detectChanges();
+  expect(fixture.nativeElement.querySelector('.view-department').textContent).toBe('View all');
+  fixture.nativeElement.querySelector('.department-button').click();fixture.detectChanges();
+  entry.dispatchEvent(new PointerEvent('pointerleave',{pointerType:'mouse'}));fixture.detectChanges();
+  expect(fixture.nativeElement.querySelector('.department-dropdown')).not.toBeNull();
+  document.body.dispatchEvent(new PointerEvent('pointerdown',{pointerType:'touch',bubbles:true}));fixture.detectChanges();
+  expect(fixture.nativeElement.querySelector('.department-dropdown')).toBeNull();
+ });
+ it('closes an unpinned hover menu when the mouse leaves',()=>{
+  (document.activeElement as HTMLElement)?.blur();
+  const entry=fixture.nativeElement.querySelector('.department-entry');entry.dispatchEvent(new PointerEvent('pointerenter',{pointerType:'mouse'}));fixture.detectChanges();
+  entry.dispatchEvent(new PointerEvent('pointerleave',{pointerType:'mouse'}));fixture.detectChanges();expect(fixture.nativeElement.querySelector('.department-dropdown')).toBeNull();
+ });
+ it('does not depend on hover for touch devices',()=>{
+  const entry=fixture.nativeElement.querySelector('.department-entry');entry.dispatchEvent(new PointerEvent('pointerenter',{pointerType:'touch'}));fixture.detectChanges();
+  expect(fixture.nativeElement.querySelector('.department-dropdown')).toBeNull();
+  fixture.nativeElement.querySelector('.department-button').click();fixture.detectChanges();expect(fixture.nativeElement.querySelector('.department-dropdown')).not.toBeNull();
+ });
+
 });

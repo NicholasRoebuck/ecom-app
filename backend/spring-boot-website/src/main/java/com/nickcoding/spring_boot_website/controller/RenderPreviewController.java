@@ -9,6 +9,6 @@ public class RenderPreviewController {
     @GetMapping("/api/preview-health") @ResponseBody public Map<String,Object> health() {
         return Map.of("status","ok","mode","owner-preview","dataResetsOnRestart",true);
     }
-    @GetMapping({"/home","/products","/products/{id}","/category","/category/{id}","/search/{keyword}","/help","/admin","/admin-access","/members","/order-history","/checkout","/cart-details","/login/callback"})
+    @GetMapping({"/home","/calendar","/products","/products/{id}","/category","/category/{id}","/search/{keyword}","/help","/admin","/admin-access","/members","/order-history","/checkout","/cart-details","/login/callback"})
     public String app() { return "forward:/index.html"; }
 }

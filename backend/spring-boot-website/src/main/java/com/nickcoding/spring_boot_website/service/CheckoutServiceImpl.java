@@ -92,6 +92,7 @@ public class CheckoutServiceImpl implements CheckoutService {
     public CheckoutPaymentResponse createPaymentIntent(String token) throws StripeException {
         Order order = findOrder(token);
         if (!OrderPaymentService.RECOVERABLE.contains(order.getStatus())) throw conflict("This checkout is no longer awaiting payment. Check payment status.");
+        inventory.requirePurchasable(order);
         boolean created = order.getPaymentIntentId() == null;
         try {
             PaymentIntent intent;

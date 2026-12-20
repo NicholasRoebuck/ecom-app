@@ -1,4 +1,4 @@
-import { Component, DestroyRef, ElementRef, HostListener, OnInit, inject } from '@angular/core';
+import { Component, EventEmitter, Output, DestroyRef, ElementRef, HostListener, OnInit, inject } from '@angular/core';
 import { DOCUMENT, ViewportScroller } from '@angular/common';
 import { ProductService } from '../../services/product.service';
 import { ProductCategoryNav } from '../../common/product-category-nav';
@@ -9,9 +9,65 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 @Component({
   selector: 'app-product-category-menu',
   templateUrl: './product-category-menu.component.html',
-  styleUrl: './product-category-menu.component.css'
+  styleUrls: ['./product-category-menu.component.css', './category-mobile.css']
 })
 export class ProductCategoryMenuComponent implements OnInit {
+  @Output() departmentOpened = new EventEmitter<void>();
+  openDepartmentId: number | null = null;
+  dropdownLeft = 0;
+  dropdownWidth = 320;
+  private departmentPinned = false;
+  toggleDepartment(dept: ProductCategoryNav): void {
+    if (this.openDepartmentId === dept.id) {
+      if (this.departmentPinned) this.closeDepartment();
+      else this.departmentPinned = true;
+      return;
+    }
+    this.openDepartment(dept, true);
+  }
+  onDepartmentPointerEnter(dept: ProductCategoryNav, event: PointerEvent): void {
+    if (event.pointerType === 'mouse' && this.openDepartmentId !== dept.id) this.openDepartment(dept);
+  }
+  onDepartmentPointerLeave(event: PointerEvent): void {
+    if (event.pointerType === 'mouse' && !this.departmentPinned &&
+        !(event.currentTarget as HTMLElement).contains(this.document.activeElement)) this.closeDepartment();
+  }
+  onDepartmentFocusOut(event: FocusEvent): void {
+    if (!(event.currentTarget as HTMLElement).contains(event.relatedTarget as Node | null)) this.closeDepartment();
+  }
+  private openDepartment(dept: ProductCategoryNav, pinned = false): void {
+    this.selectDepartment(dept, false);
+    this.openDepartmentId = dept.id;
+    this.departmentPinned = pinned;
+    const button = this.host.nativeElement.querySelector<HTMLElement>('[data-department-toggle="' + dept.id + '"]');
+    if (button) {
+      const bounds = button.getBoundingClientRect();
+      const parentLeft = button.parentElement!.getBoundingClientRect().left;
+      const viewport = this.document.documentElement.clientWidth;
+      this.dropdownWidth = Math.min(320, viewport - 24);
+      const left = Math.max(12, Math.min(bounds.left + bounds.width / 2 - this.dropdownWidth / 2, viewport - this.dropdownWidth - 12));
+      this.dropdownLeft = left - parentLeft - button.parentElement!.clientLeft;
+    }
+    this.departmentOpened.emit();
+  }
+  @HostListener('window:resize')
+  closeDepartment(): void {
+    this.openDepartmentId = null;
+    this.departmentPinned = false;
+    this.onCategoryHoverLeave();
+  }
+  @HostListener('focusout', ['$event'])
+  closeWhenFocusLeaves(event: FocusEvent): void {
+    if (event.relatedTarget && !this.host.nativeElement.contains(event.relatedTarget as Node)) this.closeDepartment();
+  }
+  @HostListener('keydown.escape', ['$event'])
+  closeDepartmentFromKeyboard(event: Event): void {
+    if (this.expandedCategoryId !== null || this.openDepartmentId === null) return;
+    event.preventDefault(); event.stopPropagation();
+    const id = this.openDepartmentId;
+    this.closeDepartment();
+    this.host.nativeElement.querySelector<HTMLElement>('[data-department-toggle="' + id + '"]')?.focus();
+  }
   departments: ProductCategoryNav[] = [];
   activeDepartment: ProductCategoryNav | null = null;
   level1Categories: ProductCategoryNav[] = [];
@@ -36,14 +92,14 @@ export class ProductCategoryMenuComponent implements OnInit {
 
   ngOnInit(): void {
     this.router.events.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(event => {
-      if (event instanceof NavigationEnd) { this.onCategoryHoverLeave(); this.syncDepartmentFromRoute(); }
+      if (event instanceof NavigationEnd) { this.closeDepartment(); this.syncDepartmentFromRoute(); }
     });
     this.listDepartments();
   }
 
   @HostListener('window:catalog-categories-changed')
   refreshCategories(): void {
-    this.departmentRequest?.unsubscribe(); this.onCategoryHoverLeave();
+    this.departmentRequest?.unsubscribe(); this.closeDepartment();
     this.categories.clear(); this.departmentForCategory.clear(); this.activeDepartment = null;
     this.listDepartments();
   }
@@ -133,9 +189,10 @@ export class ProductCategoryMenuComponent implements OnInit {
     if (!(event.currentTarget as HTMLElement).contains(event.relatedTarget as Node | null)) this.onCategoryHoverLeave();
   }
 
+  @HostListener('document:pointerdown', ['$event'])
   @HostListener('document:click', ['$event'])
   onOutsideClick(event: MouseEvent): void {
-    if (!this.host.nativeElement.contains(event.target as Node | null)) this.onCategoryHoverLeave();
+    if (!this.host.nativeElement.contains(event.target as Node | null)) this.closeDepartment();
   }
 
   private openCategory(category: ProductCategoryNav, focusFirst = false, pinned = false): void {

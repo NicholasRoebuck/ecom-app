@@ -23,7 +23,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest(properties = {
     "spring.jpa.properties.hibernate.dialect=org.hibernate.dialect.H2Dialect",
     "spring.jpa.hibernate.ddl-auto=create-drop", "checkout.reconciliation.enabled=false",
-    "app.owner.issuer=https://owner.example.test/", "app.owner.subject=owner-Subject",
+    "spring.security.oauth2.resourceserver.jwt.issuer-uri=https://owner.example.test/", "auth0.audience=store-api",
     "allowed.origins=https://localhost:4200"
 })
 @AutoConfigureMockMvc

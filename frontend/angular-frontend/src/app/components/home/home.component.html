@@ -1,43 +1,10 @@
-  <div class="pt-4">
-    <div class="flex justify-center bg-black">
-      <img src="/assets/images/logo.png"
-           alt="Premear Hearing and Vision"
-           class="block w-[95%] md:w-3/4 max-w-4xl h-auto object-contain">
-    </div>
-  </div>
-
-<div class="main-content">
-
-  <div class="intro">
-    <p class="eyebrow">Two senses, one visit</p>
-    <h1>Hearing and Vision</h1>
-    <p class="sub">Tell us where to begin.</p>
-  </div>
-
-  <div class="split">
-
-    <a class="panel panel--hearing" [routerLink]="hearingDepartment ? ['/category', hearingDepartment.id] : null" [queryParams]="{ includeDescendants: true }" [state]="{ scrollToTop: true }" [attr.aria-label]="hearingDepartment?.categoryName">
-      <img src="https://placehold.co/900x1100/2e2fa0/2e2fa0" alt="">
-      <div class="panel-copy">
-        <div class="panel-label">
-          <svg class="panel-icon" viewBox="0 0 24 24" fill="none" stroke="#f4f2ec" stroke-width="1.6">
-            <path d="M4 12a8 8 0 0 1 16 0v5a3 3 0 0 1-3 3h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h4"/>
-            <path d="M4 12v3a3 3 0 0 0 3 3"/>
-          </svg>
-          <h2>{{ hearingDepartment?.categoryName || 'Hearing' }}</h2>
-        </div>
-        <p>Hearing tests, hearing aid fittings, and routine checkups.</p>
-        <span class="panel-cta">
-          Explore hearing care
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-        </span>
-      </div>
-    </a>
-
-    <a class="panel panel--vision" [routerLink]="visionDepartment ? ['/category', visionDepartment.id] : null" [queryParams]="{ includeDescendants: true }" [state]="{ scrollToTop: true }" [attr.aria-label]="visionDepartment?.categoryName">
-      <img src="/assets/images/pilla-logo.jpg" alt="Pilla Performance Eyewear" class="vision-brand-image">
-      <img src="/assets/images/pilla-x6-transparent.png" alt="Pilla X6 shooting glasses with a pink lens" class="vision-product-image" width="1536" height="1024">
-    </a>
-
-  </div>
-</div>
+<main class="department-showcase" aria-label="Hearing and vision">
+  <a class="panel panel--hearing" [routerLink]="hearingDepartment ? ['/category', hearingDepartment.id] : null" [queryParams]="{ includeDescendants: true }" [state]="{ scrollToTop: true }">
+    <div class="showcase-image hearing-image"><img src="assets/images/products/hearing/filtered.png" alt="Blue and white custom filtered earplug" width="300" height="300" fetchpriority="high"></div>
+    <h1><span>{{ hearingDepartment?.categoryName || 'Hearing' }} products</span></h1>
+  </a>
+  <a class="panel panel--vision" [routerLink]="visionDepartment ? ['/category', visionDepartment.id] : null" [queryParams]="{ includeDescendants: true }" [state]="{ scrollToTop: true }">
+    <div class="showcase-image vision-image"><img src="assets/images/pilla-x6-transparent.png" alt="Pilla shooting eyewear with a colored lens" width="1536" height="1024"></div>
+    <h2><span>Pilla eyewear</span></h2>
+  </a>
+</main>

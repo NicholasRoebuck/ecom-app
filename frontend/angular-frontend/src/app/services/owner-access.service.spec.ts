@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
 import { AuthService } from '@auth0/auth0-angular';
-import { BehaviorSubject } from 'rxjs';
+import { BehaviorSubject, Subject } from 'rxjs';
 import { OwnerAccessService } from './owner-access.service';
 import { environment } from '../../environments/environment';
 
@@ -10,12 +10,14 @@ describe('OwnerAccessService backend authority', () => {
   let http: HttpTestingController;
   let authenticated: BehaviorSubject<boolean>;
   let user: BehaviorSubject<any>;
+  let errors: Subject<any>;
   const url = environment['premearAppApiUrl'] + '/admin/access';
   beforeEach(() => {
     authenticated = new BehaviorSubject(true);
+    errors = new Subject<any>();
     user = new BehaviorSubject({sub: 'owner-subject'});
     TestBed.configureTestingModule({imports: [HttpClientTestingModule], providers: [
-      {provide: AuthService, useValue: {isLoading$: new BehaviorSubject(false), isAuthenticated$: authenticated, user$: user}}
+      {provide: AuthService, useValue: {isLoading$: new BehaviorSubject(false), isAuthenticated$: authenticated, user$: user, error$: errors}}
     ]});
     service = TestBed.inject(OwnerAccessService);
     http = TestBed.inject(HttpTestingController);
@@ -68,4 +70,26 @@ describe('OwnerAccessService backend authority', () => {
     service.verify().subscribe(value => expect(value).toBeFalse());
     http.expectOne(url).flush({access: 'customer'});
   });
+  it('distinguishes unavailable verification from denied access and recovers through retry', () => {
+    const values: string[]=[];const sub=service.state$.subscribe(state=>values.push(state));
+    http.expectOne(url).flush({}, {status:503,statusText:'Unavailable'});
+    expect(values[values.length-1]).toBe('unavailable');
+    service.refresh();expect(values[values.length-1]).toBe('checking');
+    http.expectOne(url).flush({access:'owner'});expect(values[values.length-1]).toBe('granted');
+    service.refresh();http.expectOne(url).flush({}, {status:403,statusText:'Forbidden'});
+    expect(values[values.length-1]).toBe('denied');sub.unsubscribe();
+  });
+  it('prompts a fresh sign-in when the access token cannot be used', () => {
+    const values: string[]=[];const sub=service.state$.subscribe(state=>values.push(state));
+    http.expectOne(url).flush({}, {status:401,statusText:'Unauthorized'});
+    expect(values[values.length-1]).toBe('sign-in');sub.unsubscribe();
+  });
+
+  it('retains only a safe login error code for callback diagnostics', () => {
+    errors.next({error:'consent_required',error_description:'private callback information'});
+    let code:string|null=null;const sub=service.loginError$.subscribe(value=>code=value);
+    expect(code).toBe('consent_required');
+    errors.next({error:'unexpected-sensitive-value',message:'private data'});expect(code).toBe('sign_in_failed');sub.unsubscribe();
+  });
+
 });

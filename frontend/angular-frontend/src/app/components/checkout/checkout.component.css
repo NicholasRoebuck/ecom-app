@@ -32,3 +32,5 @@
 }
 
 .checkout-review p { margin-bottom: 0; }
+
+@media(max-width:767px){.checkout-page{padding:1.5rem .75rem 2rem}.container-fluid{padding:0}.form-area{padding:1.25rem .75rem;margin-bottom:1.5rem;border-width:1px}.form-area h3{position:static;padding:0;margin-bottom:1rem;font-size:1.25rem}.input-space input[type=text],.input-space select{min-height:44px;height:auto;font-size:16px}.form-area label{margin-bottom:.4rem}.purchase-button{min-height:48px;width:100%}.alert{overflow-wrap:anywhere}}

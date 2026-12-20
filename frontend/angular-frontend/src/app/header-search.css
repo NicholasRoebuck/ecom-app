@@ -1,0 +1,4 @@
+/* Give search its own room without moving or hiding the brand. */
+@media(min-width:1200px){.nav-search-categories{width:clamp(180px,calc(50vw - 365px),380px)}}
+@media(max-width:1199px){.nav-search-categories{position:absolute;right:0;top:calc(100% + 48px);width:min(360px,calc(100vw - 48px));margin:0;flex:none}.mobile-search-open .site-navbar-content{padding-bottom:88px}.header-utilities{top:85px}}
+@media(max-width:767px){.header-utilities{position:absolute;right:12px;top:58px;transform:translateY(-50%);margin:0}.site-navbar-content{padding-right:156px}.nav-search-categories{top:calc(100% + 24px);width:calc(100vw - 24px)}.mobile-search-open .site-navbar-content{padding-bottom:84px}}
