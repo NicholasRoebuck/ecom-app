@@ -9,13 +9,14 @@ import { combinationAt, combinationCount, combinationKey, inferProductOptions, m
 
 @Component({
   selector: 'app-admin', standalone: true, imports: [CommonModule, RouterModule, ReactiveFormsModule, CategoryEditorComponent],
-  templateUrl: './admin.component.html', styleUrls: ['./admin.css', './admin-products.css', './variant-builder.css']
+  templateUrl: './admin.component.html', styleUrls: ['./admin.css', './admin-products.css', './variant-builder.css', './admin-overview.css']
 })
 export class AdminComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   @ViewChild(CategoryEditorComponent) categoryEditor?: CategoryEditorComponent;
   products: AdminProduct[] = [];
   categories: AdminCategory[] = [];
+  managementTab: 'listings' | 'departments' = 'listings';
   search = ''; page = 0; totalPages = 0; totalElements = 0;
   loading = false; busy = false; generating = false; editorOpen = false;
   current: AdminProduct | null = null;
@@ -80,6 +81,37 @@ export class AdminComponent implements OnInit {
       category = this.categories.find(c => c.id === category!.parentId);
     }
     return parts.join(' / ') || 'Category ' + id;
+  }
+
+  selectManagementTab(tab: 'listings' | 'departments'): void {
+    if (this.busy || this.generating || this.categoryEditor?.busy) return;
+    this.managementTab = tab;
+  }
+  onManagementTabKey(event: KeyboardEvent): void {
+    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+    event.preventDefault();
+    const tab = event.key === 'Home' ? 'listings' : event.key === 'End' ? 'departments' : this.managementTab === 'listings' ? 'departments' : 'listings';
+    this.selectManagementTab(tab);
+    (event.currentTarget as HTMLElement).querySelector<HTMLButtonElement>('#' + this.managementTab + '-tab')?.focus();
+  }
+  get departmentCount(): number { return this.categories.filter(category => category.parentId == null).length; }
+  listingImage(product: AdminProduct): string {
+    return product.variants.find(variant => variant.imageUrl?.trim())?.imageUrl || '/assets/images/products/placeholder.png';
+  }
+  listingImageError(event: Event): void {
+    const image = event.target as HTMLImageElement;
+    if (!image.src.endsWith('/assets/images/products/placeholder.png')) image.src = '/assets/images/products/placeholder.png';
+  }
+  isInformationalListing(product: AdminProduct): boolean {
+    let category = this.categories.find(row => row.id === product.categoryId);
+    const seen = new Set<number>();
+    while (category && category.parentId != null && !seen.has(category.id)) {
+      seen.add(category.id); category = this.categories.find(row => row.id === category!.parentId);
+    }
+    return category?.id === 1;
+  }
+  availableVariantCount(product: AdminProduct): number {
+    return product.variants.filter(variant => variant.active && variant.unitsInStock > 0).length;
   }
 
   loadList(): void {

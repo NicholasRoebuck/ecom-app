@@ -1,5 +1,5 @@
-<details class="category-manager">
-  <summary>Manage departments</summary>
+<details class="category-manager" [class.is-embedded]="embedded" [open]="embedded">
+  <summary [hidden]="embedded">Manage departments</summary>
   <div class="department-picker">
     <label for="managed-department">Choose a department</label>
     <select id="managed-department" [value]="selectedDepartmentId ?? ''" (change)="selectDepartment($event)" [disabled]="busy">

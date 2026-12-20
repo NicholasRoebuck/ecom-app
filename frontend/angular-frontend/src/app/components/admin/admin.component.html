@@ -1,33 +1,39 @@
-<main class="admin-page">
+<main class="admin-page" [class.admin-overview]="!editorOpen">
   <section class="admin-panel">
     <div class="admin-heading">
-      <div><span class="eyebrow">Store administration</span><h1>Store management</h1></div>
+      <div><h1>Store management</h1></div>
       <a routerLink="/products">Return to store</a>
     </div>
     <p *ngIf="notice" class="notice" role="status">{{ notice }}</p>
     <div *ngIf="categoryError" class="error-box" role="alert">{{ categoryError }} <button type="button" (click)="loadCategories()" [disabled]="busy">Retry categories</button></div>
     <ng-container *ngIf="!editorOpen; else editor">
-      <app-category-editor [categories]="categories" (saved)="loadCategories()"></app-category-editor>
-      <details class="listings-manager" open>
-        <summary>Manage listings</summary>
+      <div class="management-tabs" role="tablist" aria-label="Store management" (keydown)="onManagementTabKey($event)">
+        <button type="button" id="listings-tab" role="tab" aria-controls="listings-panel" [attr.aria-selected]="managementTab === 'listings'" [attr.tabindex]="managementTab === 'listings' ? 0 : -1" [disabled]="busy || !!categoryEditor?.busy" (click)="selectManagementTab('listings')">Listings <span>{{ totalElements }}</span></button>
+        <button type="button" id="departments-tab" role="tab" aria-controls="departments-panel" [attr.aria-selected]="managementTab === 'departments'" [attr.tabindex]="managementTab === 'departments' ? 0 : -1" [disabled]="busy || !!categoryEditor?.busy" (click)="selectManagementTab('departments')">Departments <span>{{ departmentCount }}</span></button>
+      </div>
+      <section id="departments-panel" role="tabpanel" aria-labelledby="departments-tab" [hidden]="managementTab !== 'departments'">
+        <app-category-editor [embedded]="true" [categories]="categories" (saved)="loadCategories()"></app-category-editor>
+      </section>
+      <section id="listings-panel" role="tabpanel" aria-labelledby="listings-tab" [hidden]="managementTab !== 'listings'">
       <div class="catalog-toolbar">
         <form [formGroup]="searchForm" (ngSubmit)="find()" class="catalog-search">
           <label for="admin-search" class="visually-hidden">Search products</label>
           <div class="search-controls"><input id="admin-search" formControlName="search" type="search" placeholder="Search products">
           <button type="submit" class="admin-button" [disabled]="loading || busy">Search</button></div>
         </form>
-        <button type="button" class="admin-button" (click)="create()" [disabled]="busy || !categories.length">Add product</button>
+        <button type="button" class="admin-button" (click)="create()" [disabled]="busy || !categories.length">+ Add listing</button>
       </div>
       <div *ngIf="listError" class="error-box" role="alert">{{ listError }} <button type="button" (click)="loadList()" [disabled]="loading">Retry products</button></div>
       <p *ngIf="!categories.length && !listError">A category is required before you can add a product.</p>
       <p *ngIf="loading" role="status">Loading products...</p>
       <div *ngIf="!loading" class="table-scroll">
         <table *ngIf="products.length; else empty">
-          <caption>{{ totalElements }} products</caption>
-          <thead><tr><th scope="col">Product</th><th scope="col">Category</th><th scope="col">Variants</th><th scope="col">Active</th><th scope="col">Manage</th></tr></thead>
+          <caption>{{ totalElements }} {{ totalElements === 1 ? 'listing' : 'listings' }}{{ search ? ' matching your search' : ' in the catalog' }}</caption>
+          <thead><tr><th scope="col">Product</th><th scope="col">Category</th><th scope="col">Variants</th><th scope="col">Availability</th><th scope="col">Manage</th></tr></thead>
           <tbody><tr *ngFor="let product of products">
-            <td>{{ product.name }}</td><td>{{ categoryName(product.categoryId) }}</td><td>{{ product.variants.length }}</td>
-            <td><ng-container *ngFor="let variant of product.variants; let last = last">{{ variant.sku }}: {{ variant.active ? 'Yes' : 'No' }}{{ last ? '' : ', ' }}</ng-container></td>
+            <td class="listing-product" data-label="Listing"><div class="listing-identity"><img [src]="listingImage(product)" alt="" width="52" height="52" loading="lazy" (error)="listingImageError($event)"><strong>{{ product.name }}</strong></div></td>
+            <td data-label="Category">{{ categoryName(product.categoryId) }}</td><td data-label="Variants">{{ product.variants.length }}</td>
+            <td data-label="Availability"><span class="availability-badge" [class.is-info]="isInformationalListing(product)" [class.is-available]="!isInformationalListing(product) && availableVariantCount(product) > 0">{{ isInformationalListing(product) ? 'Information only' : availableVariantCount(product) + ' of ' + product.variants.length + ' available' }}</span></td>
             <td><button type="button" class="secondary-button" (click)="edit(product.id!)" [disabled]="busy" [attr.aria-label]="'Edit ' + product.name">Edit</button></td>
           </tr></tbody>
         </table>
@@ -38,7 +44,7 @@
         <span>Page {{ page + 1 }} of {{ totalPages }}</span>
         <button type="button" (click)="changePage(1)" [disabled]="loading || busy || page + 1 >= totalPages">Next</button>
       </nav>
-      </details>
+      </section>
     </ng-container>
 
     <ng-template #editor>

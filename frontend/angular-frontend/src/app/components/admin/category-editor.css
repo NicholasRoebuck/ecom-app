@@ -3,3 +3,7 @@
 .department-picker{max-width:420px;margin:1rem 0 1.5rem}.department-picker select{font-weight:600}.department-heading,.category-heading{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;margin:1rem 0}.department-heading h2{font-weight:400;font-size:1.2rem}.department-heading strong{font-weight:700}.department-heading>button{min-height:44px;text-decoration:underline}.category-heading h3,.category-manager form h3{font-size:1rem}
 
 .category-info{min-width:0;overflow-wrap:anywhere}.category-info small{display:block;color:#666;font-size:.8rem}.category-row-actions{display:flex;gap:1rem;flex-wrap:wrap}.category-row-actions .delete-category{color:#82151c}.category-row-actions button:disabled{color:#777}.category-manager li{flex-wrap:wrap}.category-row-actions{margin-left:auto}
+
+.category-manager.is-embedded{border:0;margin:0;padding:0}.is-embedded .admin-button{border-radius:4px}.is-embedded .department-picker{margin-top:0}
+
+.is-embedded>summary{display:none}

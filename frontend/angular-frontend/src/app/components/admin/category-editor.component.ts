@@ -6,6 +6,7 @@ import { AdminCategory, AdminProductService } from '../../services/admin-product
 @Component({selector:'app-category-editor', standalone:true, imports:[CommonModule, ReactiveFormsModule],
   templateUrl:'./category-editor.component.html', styleUrls:['./admin.css','./category-editor.css']})
 export class CategoryEditorComponent {
+  @Input() embedded = false;
   @Input() categories: AdminCategory[] = [];
   @Output() saved = new EventEmitter<void>();
   private readonly destroyRef = inject(DestroyRef);

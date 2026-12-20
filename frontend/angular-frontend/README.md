@@ -57,3 +57,13 @@ Without Stripe keys, catalog/cart/admin can be previewed, but payments are unava
 Optional Auth0 overrides are PREVIEW_AUTH0_DOMAIN, PREVIEW_AUTH0_CLIENT_ID, AUTH0_ISSUER (full URL with trailing slash), and AUTH0_AUDIENCE. Frontend values are embedded at build time. Never put secret keys into frontend variables.
 
 Render Free services sleep after 15 minutes without inbound traffic, and waking can take about a minute. See [Render Free documentation](https://render.com/docs/free) and [Docker settings](https://render.com/docs/docker). No external database is required. Local Java/frontend builds were checked, but the Docker image and Free-instance capacity must still be verified on Render.
+
+## Before production: image storage and uploads
+
+Revisit image hosting when planning production readiness. Cloudinary is the current recommendation for managed image uploads, resizing, compression, and delivery; Cloudflare R2 is an alternative for object storage. Confirm current pricing and expected usage before choosing.
+
+- Add admin-authorized image upload/replace controls for listings and variants, with file-type and size validation and credentials kept on the backend.
+- Store image URLs and provider asset IDs in a persistent database; keep existing image URLs working.
+- Keep uploaded images outside Render's ephemeral local filesystem.
+- Replace the disposable H2 preview database before real use: externally hosted images can survive while listing-to-image associations still disappear on a preview restart.
+- Define replacement/deletion cleanup that does not remove images still referenced by other listings. Start with one image per listing or variant; add galleries only if needed.

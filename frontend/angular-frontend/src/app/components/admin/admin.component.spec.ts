@@ -151,4 +151,32 @@ describe('Simplified admin editor', () => {
     expect(component.variants.at(0).value.id).toBe(21);
     expect(component.variants.at(0).value.options).toEqual({Color: 'Black', Size: 'Small'});
   });
+  it('separates management tabs and preserves an unsaved department draft between them', () => {
+    expect(fixture.nativeElement.querySelector('#listings-tab').getAttribute('aria-selected')).toBe('true');
+    component.selectManagementTab('departments');fixture.detectChanges();
+    const editor=component.categoryEditor!;editor.selectedDepartmentId=2;editor.edit(component.categories[0]);
+    editor.form.patchValue({name:'Renamed department draft'});editor.form.markAsDirty();fixture.detectChanges();
+    component.selectManagementTab('listings');fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('#departments-panel').hidden).toBeTrue();
+    component.selectManagementTab('departments');fixture.detectChanges();
+    expect(component.categoryEditor).toBe(editor);expect(editor.form.value.name).toBe('Renamed department draft');expect(editor.unsaved).toBeTrue();
+  });
+  it('does not switch management areas while a category operation is pending', () => {
+    component.categoryEditor!.busy=true;component.selectManagementTab('departments');
+    expect(component.managementTab).toBe('listings');
+  });
+  it('supports arrow-key tab selection and exposes the matching panel', () => {
+    const tab=fixture.nativeElement.querySelector('#listings-tab');tab.focus();
+    tab.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true}));fixture.detectChanges();
+    expect(component.managementTab).toBe('departments');expect(document.activeElement).toBe(fixture.nativeElement.querySelector('#departments-tab'));
+    expect(fixture.nativeElement.querySelector('#departments-panel').hidden).toBeFalse();
+  });
+  it('summarizes actual variant availability and labels Hearing listings informational', () => {
+    const row=product();row.variants.push({...row.variants[0],id:22,sku:'SOLD-OUT',unitsInStock:0},{...row.variants[0],id:23,sku:'DISABLED',active:false});
+    component.products=[row];fixture.detectChanges();expect(fixture.nativeElement.querySelector('.availability-badge').textContent.trim()).toBe('1 of 3 available');
+    component.categories=[{id:1,name:'Hearing',parentId:null},{id:3,name:'Protection',parentId:1}];row.categoryId=3;fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.availability-badge').textContent.trim()).toBe('Information only');
+    expect(fixture.nativeElement.querySelector('.listing-identity img')).toBeTruthy();
+  });
+
 });
