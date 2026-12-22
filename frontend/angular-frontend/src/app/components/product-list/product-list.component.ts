@@ -63,7 +63,7 @@ export class ProductListComponent implements OnInit {
     return this.categories.find(category => category.id === this.currentCategoryId)?.categoryName || 'Collection';
   }
   get collectionTitle(): string {
-    return this.searchMode ? 'Search results' : this.currentCategoryId == null ? 'Explore the collection' : this.categoryName;
+    return this.searchMode ? 'Search results' : this.currentCategoryId == null ? '' : this.categoryName;
   }
   get collectionDescription(): string {
     if (!this.searchMode && (this.currentCategoryId === 1 || this.currentCategoryId === 2)) return "";

@@ -1,6 +1,7 @@
-<main class="product-list-page" [class.information-page]="informationOnly">
+<main class="product-list-page" [class.information-page]="!loading && informationOnly" [attr.aria-busy]="loading">
+  <ng-container *ngIf="!loading">
   <header class="collection-header">
-    <h1>{{ collectionTitle }}</h1>
+    <h1 *ngIf="collectionTitle">{{ collectionTitle }}</h1>
     <p *ngIf="collectionDescription" class="collection-description">{{ collectionDescription }}</p>
   </header>
 
@@ -96,4 +97,5 @@
     </nav>
   </section>
   </div>
+  </ng-container>
 </main>
