@@ -37,7 +37,7 @@ public class RenderPreviewConfiguration implements WebMvcConfigurer {
             var hearing = category(categories, "Hearing", null); var vision = category(categories, "Vision", null);
             for (String name : new String[]{"Hearing Aids", "Music", "Shooting", "Misc"}) {
                 var child = category(categories, name, hearing); var product = new Product();
-                product.setName(name + " sample"); product.setDescription("Sample listing for owner feedback."); product.setCategory(child);
+                product.setName(name + " sample"); product.setDescription(""); product.setCategory(child);
                 variant(product, "SAMPLE-HEARING-" + child.getId(), "Standard", "Black", "", 99); products.save(product);
             }
             category(categories, "Sunglasses", vision);
