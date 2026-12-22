@@ -50,10 +50,9 @@ describe('ProductDetailsComponent variant selection', () => {
     expect(component.selectedVariant.id).toBe(1);
     expect(component.selectedOptions).toEqual({Color: 'Black', Size: 'Small'});
     expect(component.displayedPrice).toBe(10);
-    expect(fixture.nativeElement.querySelector('button').disabled).toBeFalse();
-    const selects = fixture.nativeElement.querySelectorAll('select');
-    expect(selects[0].value).toBe('Black');
-    expect(selects[1].value).toBe('Small');
+    expect(fixture.nativeElement.querySelector('.product-detail-add').disabled).toBeFalse();
+    const selected = [...fixture.nativeElement.querySelectorAll('.option-button[aria-pressed=true]')].map((button: any) => button.textContent.trim());
+    expect(selected).toEqual(['Black', 'Small']);
     component.addTocart();
     expect(cart.addToCart.calls.mostRecent().args[0].variantId).toBe(1);
   });
@@ -65,7 +64,7 @@ describe('ProductDetailsComponent variant selection', () => {
     expect(component.selectedVariant.id).toBe(3);
     expect(component.displayedPrice).toBe(15);
     expect(fixture.nativeElement.querySelector('img').getAttribute('src')).toBe('white.png');
-    fixture.nativeElement.querySelector('button').click();
+    fixture.nativeElement.querySelector('.product-detail-add').click();
     const item = cart.addToCart.calls.mostRecent().args[0];
     expect(item.variantId).toBe(3);
     expect(item.unitPrice).toBe(15);
@@ -87,6 +86,17 @@ describe('ProductDetailsComponent variant selection', () => {
     choose(0, 'Black'); choose(1, 'Medium'); component.addTocart();
     expect(component.canAddToCart).toBeFalse();
     expect(cart.addToCart).not.toHaveBeenCalled();
+  });
+
+  it('shows cart confirmation and clears it when options change', () => {
+    fixture.nativeElement.querySelector('.product-detail-add').click();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.cart-confirmation a').getAttribute('href')).toBe('/cart-details');
+    const white = [...fixture.nativeElement.querySelectorAll('.option-button')].find((button: any) => button.textContent.trim() === 'White') as HTMLButtonElement;
+    white.click(); fixture.detectChanges();
+    expect(component.selectedOptions['Color']).toBe('White');
+    expect(fixture.nativeElement.querySelector('.cart-confirmation')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.product-detail-add').disabled).toBeTrue();
   });
 
   it('keeps single-variant products simple', () => {
@@ -127,7 +137,7 @@ describe('ProductDetailsComponent variant selection', () => {
     expect(component.selectedVariant).toBeNull();
     expect(component.product).toBeUndefined();
     expect(fixture.nativeElement.textContent).toContain('could not be loaded');
-    expect(fixture.nativeElement.querySelector('button')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.product-detail-add')).toBeNull();
   });
 
   it('skips unavailable variants when choosing the initial options', () => {

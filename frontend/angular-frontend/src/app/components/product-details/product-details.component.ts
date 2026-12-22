@@ -23,6 +23,7 @@ export class ProductDetailsComponent implements OnInit {
   useVariantDropdown = false;
   loading = true;
   error = '';
+  addedToCart = false;
   private readonly destroyRef = inject(DestroyRef);
   private readonly router = inject(Router);
   private readonly departmentContext = inject(DepartmentContextService);
@@ -32,6 +33,7 @@ export class ProductDetailsComponent implements OnInit {
   ngOnInit(): void {
     this.route.paramMap.pipe(
       switchMap(params => {
+        this.addedToCart = false;
         this.product = undefined;
         this.selectedVariant = null;
         this.options = [];
@@ -52,6 +54,7 @@ export class ProductDetailsComponent implements OnInit {
   }
 
   configureProduct(product: Product): void {
+    this.addedToCart = false;
     this.departmentContext.setDepartment(product.departmentId);
     if (product.purchasable === false) {
       this.product = undefined;
@@ -80,9 +83,13 @@ export class ProductDetailsComponent implements OnInit {
   }
 
   selectOption(index: number, event: Event): void {
+    this.chooseOption(index, (event.target as HTMLSelectElement).value);
+  }
+
+  chooseOption(index: number, value: string): void {
     const option = this.options[index];
-    const value = (event.target as HTMLSelectElement).value;
     if (!option || (value && !option.values.includes(value))) return;
+    this.addedToCart = false;
     this.selectedOptions[option.name] = value;
     for (const later of this.options.slice(index + 1)) delete this.selectedOptions[later.name];
     this.selectedVariant = this.options.every(item => !!this.selectedOptions[item.name])
@@ -98,6 +105,7 @@ export class ProductDetailsComponent implements OnInit {
   }
 
   selectVariant(event: Event): void {
+    this.addedToCart = false;
     const id = Number((event.target as HTMLSelectElement).value);
     this.selectedVariant = this.product?.variants.find(variant => variant.id === id) || null;
   }
@@ -130,5 +138,6 @@ export class ProductDetailsComponent implements OnInit {
   addTocart(): void {
     if (!this.product || !this.selectedVariant || !this.canAddToCart) return;
     this.cartService.addToCart(new CartItem(this.product, this.selectedVariant));
+    this.addedToCart = true;
   }
 }
